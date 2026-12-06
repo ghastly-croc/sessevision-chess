@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SesseVision — Visual Chess Analysis & Live Tournaments</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body data-board-theme="classic">
+  <div class="app-shell">
+    <!-- Minimal Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">♞</span>
+        <h1>SesseVision</h1>
+      </div>
+
+      <div class="topbar-legend" aria-label="Arrow colors">
+        <span class="legend-item"><i class="swatch swatch-sesse"></i>Sesse</span>
+        <span class="legend-item"><i class="swatch swatch-reply"></i>Reply</span>
+        <span class="legend-item"><i class="swatch swatch-sf"></i>Stockfish</span>
+        <span class="legend-item"><i class="swatch swatch-consensus"></i>Match</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-open-import" type="button" class="ctrl-btn btn-ghost">FEN / PGN</button>
+        <div class="settings-wrap">
+          <button id="btn-settings-toggle" type="button" class="ctrl-btn btn-ghost" aria-expanded="false">⚙ Options</button>
+          <div id="settings-popover" class="settings-popover hidden">
+            <div class="pop-row">
+              <span>Board Theme</span>
+              <select id="theme-select" class="ctrl-select-sm" title="Board Theme">
+                <option value="classic" selected>Classic Wood</option>
+                <option value="slate">Tournament Slate</option>
+                <option value="emerald">Broadcast Green</option>
+              </select>
+            </div>
+            <div class="pop-row">
+              <span>Stockfish Lines</span>
+              <select id="multipv-select" class="ctrl-select-sm">
+                <option value="2">2</option>
+                <option value="3" selected>3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+              </select>
+            </div>
+            <div class="pop-row">
+              <span>Search Depth</span>
+              <select id="depth-select" class="ctrl-select-sm">
+                <option value="18">18</option>
+                <option value="24" selected>24</option>
+                <option value="99">∞ Infinite</option>
+              </select>
+            </div>
+            <div class="pop-row">
+              <span>Line Chain Plies (<strong id="chain-plies-val">5</strong>)</span>
+              <input id="chain-plies-input" type="range" min="2" max="10" value="5" />
+            </div>
+            <label class="pop-check">
+              <input id="toggle-full-chain" type="checkbox" />
+              <span>Always show full multi-ply chain</span>
+            </label>
+            <label class="pop-check">
+              <input id="toggle-eval-badges" type="checkbox" checked />
+              <span>Show eval pills on board</span>
+            </label>
+            <label class="pop-check">
+              <input id="toggle-last-move" type="checkbox" />
+              <span>Show last-move arrow</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Clean 3-Column Studio Grid -->
+    <main class="studio-grid">
+      <!-- Left Sidebar: Live Championships & Tournaments -->
+      <aside class="panel panel-left">
+        <div class="panel-header">
+          <h2>Tournaments</h2>
+          <span class="muted-tag">Live</span>
+        </div>
+
+        <div id="sesse-spotlight" class="sesse-spotlight">
+          <div class="spotlight-head">
+            <span class="dot dot-muted"></span>
+            <span>Connecting to Sesse...</span>
+          </div>
+        </div>
+
+        <div class="tour-controls">
+          <input
+            id="tournament-search"
+            type="search"
+            class="search-input"
+            placeholder="Search events or players..."
+          />
+          <div class="select-row">
+            <select id="round-select" class="ctrl-select" aria-label="Select Round"></select>
+          </div>
+          <div class="select-row">
+            <select id="game-select" class="ctrl-select" aria-label="Select Board"></select>
+            <button id="btn-all-boards" type="button" class="ctrl-btn btn-compact" disabled>Boards</button>
+          </div>
+        </div>
+
+        <div id="tournament-list" class="tournament-list"></div>
+      </aside>
+
+      <!-- Center Stage: Clean Board + Eval Bar + Line Pills -->
+      <section class="stage-center">
+        <div class="match-banner">
+          <div class="match-title-wrap">
+            <span id="live-badge" class="live-badge">LIVE</span>
+            <div class="match-meta">
+              <div id="match-header-title" class="match-title">Loading Live Match...</div>
+              <div id="match-header-sub" class="match-sub">Fetching broadcast</div>
+            </div>
+          </div>
+          <div class="match-actions-row">
+            <div class="engine-mode-switch" role="group" aria-label="Engine Source">
+              <button type="button" class="mode-btn active" data-engine-mode="both">Both</button>
+              <button type="button" class="mode-btn" data-engine-mode="sesse">Sesse</button>
+              <button type="button" class="mode-btn" data-engine-mode="stockfish">Stockfish</button>
+            </div>
+            <button id="btn-open-analysis-tab" type="button" class="ctrl-btn btn-compact btn-ghost" title="Play & branch engine lines in a separate tab">↗ Line Lab</button>
+          </div>
+        </div>
+
+        <div id="sandbox-banner" class="sandbox-banner hidden">
+          <span>Exploring board variation</span>
+          <button id="btn-sandbox-exit" type="button" class="ctrl-btn btn-compact btn-accent">↺ Back to Match</button>
+        </div>
+
+        <!-- Top Player -->
+        <div class="player-bar">
+          <div class="player-id">
+            <span id="player-top-turn" class="turn-dot"></span>
+            <span id="player-top-title" class="fide-title hidden"></span>
+            <span id="player-top-name" class="player-name">Black</span>
+            <span id="player-top-rating" class="player-rating"></span>
+            <span id="player-top-fed" class="player-fed"></span>
+          </div>
+          <div id="player-top-clock" class="player-clock">--:--</div>
+        </div>
+
+        <!-- Eval Bar + Chessboard -->
+        <div class="board-stage">
+          <div class="eval-bar" aria-label="Evaluation">
+            <div id="eval-bar-fill" class="eval-bar-fill" style="height: 50%"></div>
+            <span id="eval-label-top" class="eval-label eval-label-top"></span>
+            <span id="eval-label-bottom" class="eval-label eval-label-bottom">0.0</span>
+          </div>
+          <div id="chessboard" class="chessboard-shell"></div>
+        </div>
+
+        <!-- Bottom Player -->
+        <div class="player-bar">
+          <div class="player-id">
+            <span id="player-bottom-turn" class="turn-dot"></span>
+            <span id="player-bottom-title" class="fide-title hidden"></span>
+            <span id="player-bottom-name" class="player-name">White</span>
+            <span id="player-bottom-rating" class="player-rating"></span>
+            <span id="player-bottom-fed" class="player-fed"></span>
+          </div>
+          <div id="player-bottom-clock" class="player-clock">--:--</div>
+        </div>
+
+        <!-- Line Preview Stepper (Active when stepping through an arrow/line) -->
+        <div id="line-preview-bar" class="line-preview-bar hidden">
+          <span id="line-preview-status" class="preview-status">Line Preview</span>
+          <div id="line-preview-dots" class="preview-dots"></div>
+          <div class="preview-actions">
+            <button id="btn-preview-prev" type="button" class="ctrl-btn btn-compact" title="Step Back">◀</button>
+            <button id="btn-preview-next" type="button" class="ctrl-btn btn-compact" title="Step Forward">▶</button>
+            <button id="btn-preview-play" type="button" class="ctrl-btn btn-compact">▶ Play</button>
+            <button id="btn-preview-popout" type="button" class="ctrl-btn btn-compact" title="Play this line in a separate analysis tab">↗ Tab</button>
+            <button id="btn-preview-exit" type="button" class="ctrl-btn btn-compact btn-danger">✕</button>
+          </div>
+        </div>
+
+        <!-- Clean Visual Engine Line Pills -->
+        <div class="lines-bar">
+          <div id="line-pills-row" class="line-pills-row"></div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Clean Engine Status, Eval Graph & Visual Timeline -->
+      <aside class="panel panel-right">
+        <div class="panel-header">
+          <h2>Analysis</h2>
+          <button id="btn-flip" type="button" class="ctrl-btn btn-compact btn-ghost" title="Flip Board (F)">⇅ Flip</button>
+        </div>
+
+        <div class="telemetry-stack">
+          <div class="telemetry-row-card">
+            <div class="telemetry-top">
+              <span class="engine-name">Sesse</span>
+              <span id="sesse-card-status" class="status-pill pill-muted">Checking</span>
+            </div>
+            <div id="sesse-card-meta" class="telemetry-meta">analysis.sesse.net</div>
+            <div id="sesse-card-hardware" class="telemetry-hw"></div>
+            <button id="btn-jump-sesse" type="button" class="ctrl-btn btn-compact btn-accent btn-full hidden">
+              Watch Sesse Live Match
+            </button>
+          </div>
+
+          <div class="telemetry-row-card">
+            <div class="telemetry-top">
+              <span class="engine-name">Stockfish 19</span>
+              <span id="sf-card-status" class="status-pill pill-sf">Starting</span>
+            </div>
+            <div id="sf-card-meta" class="telemetry-meta">WebAssembly</div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <span>Evaluation</span>
+            <small>Click to jump</small>
+          </div>
+          <svg id="eval-chart-svg" class="eval-chart-svg" preserveAspectRatio="none"></svg>
+        </div>
+
+        <div class="timeline-card">
+          <div class="timeline-head">
+            <span>Timeline</span>
+            <div class="nav-btns">
+              <button id="btn-first" type="button" class="ctrl-btn btn-icon" title="Start">⏮</button>
+              <button id="btn-prev" type="button" class="ctrl-btn btn-icon" title="Previous (←)">◀</button>
+              <button id="btn-play-game" type="button" class="ctrl-btn btn-icon" title="Play">▶</button>
+              <button id="btn-next" type="button" class="ctrl-btn btn-icon" title="Next (→)">▶</button>
+              <button id="btn-live" type="button" class="ctrl-btn btn-compact btn-live" title="Live">● Live</button>
+            </div>
+          </div>
+          <div id="visual-ply-strip" class="visual-ply-strip"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Load FEN / PGN Modal -->
+  <div id="import-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Load Position (FEN or PGN)</h3>
+        <button id="btn-import-close" type="button" class="ctrl-btn btn-compact">✕</button>
+      </div>
+      <textarea
+        id="import-textarea"
+        class="import-textarea"
+        placeholder="Paste a FEN string or PGN here..."
+      ></textarea>
+      <div class="modal-actions">
+        <button id="btn-reset-start" type="button" class="ctrl-btn">Starting Position</button>
+        <button id="btn-import-apply" type="button" class="ctrl-btn btn-accent">Analyze</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- All Round Boards Modal -->
+  <div id="all-boards-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h3>Live Round Boards</h3>
+        <button id="btn-all-boards-close" type="button" class="ctrl-btn btn-compact">✕</button>
+      </div>
+      <div id="all-boards-grid" class="all-boards-grid"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SesseVision — Engine Line Analysis</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body data-board-theme="classic" class="analysis-tab-body">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">♞</span>
+        <h1>SesseVision <span class="brand-tag">Line Lab</span></h1>
+      </div>
+
+      <div class="topbar-legend" aria-label="Arrow colors">
+        <span class="legend-item"><i class="swatch swatch-sesse"></i>Sesse</span>
+        <span class="legend-item"><i class="swatch swatch-reply"></i>Reply</span>
+        <span class="legend-item"><i class="swatch swatch-sf"></i>Stockfish</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-flip" type="button" class="ctrl-btn btn-ghost" title="Flip Board (F)">⇅ Flip</button>
+        <div class="settings-wrap">
+          <button id="btn-settings-toggle" type="button" class="ctrl-btn btn-ghost" aria-expanded="false">⚙ Options</button>
+          <div id="settings-popover" class="settings-popover hidden">
+            <div class="pop-row">
+              <span>Board Theme</span>
+              <select id="theme-select" class="ctrl-select-sm" title="Board Theme">
+                <option value="classic" selected>Classic Wood</option>
+                <option value="slate">Tournament Slate</option>
+                <option value="emerald">Broadcast Green</option>
+              </select>
+            </div>
+            <div class="pop-row">
+              <span>Stockfish Lines</span>
+              <select id="multipv-select" class="ctrl-select-sm">
+                <option value="2">2</option>
+                <option value="3" selected>3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+              </select>
+            </div>
+            <div class="pop-row">
+              <span>Search Depth</span>
+              <select id="depth-select" class="ctrl-select-sm">
+                <option value="18">18</option>
+                <option value="24" selected>24</option>
+                <option value="99">∞ Infinite</option>
+              </select>
+            </div>
+            <div class="pop-row">
+              <span>Line Chain Plies (<strong id="chain-plies-val">5</strong>)</span>
+              <input id="chain-plies-input" type="range" min="2" max="10" value="5" />
+            </div>
+            <label class="pop-check">
+              <input id="toggle-full-chain" type="checkbox" checked />
+              <span>Show multi-ply chain on board</span>
+            </label>
+            <label class="pop-check">
+              <input id="toggle-eval-badges" type="checkbox" checked />
+              <span>Show eval pills on board</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="analysis-grid">
+      <!-- Center Board & Interactive Engine Line Player -->
+      <section class="stage-center">
+        <div class="match-banner">
+          <div class="match-title-wrap">
+            <span id="analysis-source-badge" class="live-badge is-live">LINE LAB</span>
+            <div class="match-meta">
+              <div id="analysis-title" class="match-title">Engine Line Analysis</div>
+              <div id="analysis-sub" class="match-sub">Step through engine lines or play any move on the board to branch</div>
+            </div>
+          </div>
+          <button id="btn-reset-base" type="button" class="ctrl-btn btn-compact">↺ Base Position</button>
+        </div>
+
+        <div id="branch-banner" class="sandbox-banner hidden">
+          <span>Custom branch from engine line — Stockfish 19 analyzing live</span>
+          <button id="btn-rejoin-line" type="button" class="ctrl-btn btn-compact btn-accent">↺ Back to Engine Line</button>
+        </div>
+
+        <div class="board-stage">
+          <div class="eval-bar" aria-label="Evaluation">
+            <div id="eval-bar-fill" class="eval-bar-fill" style="height: 50%"></div>
+            <span id="eval-label-top" class="eval-label eval-label-top"></span>
+            <span id="eval-label-bottom" class="eval-label eval-label-bottom">0.0</span>
+          </div>
+          <div id="chessboard" class="chessboard-shell"></div>
+        </div>
+
+        <!-- Engine Line Scrubber -->
+        <div class="line-player-card">
+          <div class="line-player-top">
+            <span id="active-line-label" class="preview-status">Select a line to step through</span>
+            <div class="preview-actions">
+              <button id="btn-step-first" type="button" class="ctrl-btn btn-icon" title="Base Position">⏮</button>
+              <button id="btn-step-prev" type="button" class="ctrl-btn btn-icon" title="Previous Move (←)">◀</button>
+              <button id="btn-step-play" type="button" class="ctrl-btn btn-compact">▶ Auto-Play</button>
+              <button id="btn-step-next" type="button" class="ctrl-btn btn-icon" title="Next Move (→)">▶</button>
+              <button id="btn-step-end" type="button" class="ctrl-btn btn-icon" title="End of Line">⏭</button>
+            </div>
+          </div>
+          <div id="line-step-strip" class="line-step-strip"></div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Captured Match Lines + Live Stockfish Lines -->
+      <aside class="panel analysis-side">
+        <div class="panel-header">
+          <h2>Captured Engine Lines</h2>
+          <span class="muted-tag">Click to Load</span>
+        </div>
+        <div id="captured-lines-list" class="captured-lines-list"></div>
+
+        <div class="telemetry-row-card">
+          <div class="telemetry-top">
+            <span class="engine-name">Live Stockfish 19</span>
+            <span id="sf-card-status" class="status-pill pill-sf">Starting</span>
+          </div>
+          <div id="sf-card-meta" class="telemetry-meta">Analyzing current board state...</div>
+        </div>
+
+        <div class="panel-header">
+          <h2>Live Lines Here</h2>
+        </div>
+        <div id="live-lines-list" class="captured-lines-list"></div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="/js/analysis.js"></script>
+</body>
+</html>

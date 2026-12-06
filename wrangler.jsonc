@@ -1,0 +1,17 @@
+{
+  "name": "sessevision-chess",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-06",
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./static",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
+}
