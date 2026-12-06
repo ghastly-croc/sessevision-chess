@@ -279,6 +279,32 @@ export default {
       return jsonResponse({ ok: false, fen, pvs: [], reason: `http_${res.status}` });
     }
 
+    if (path === '/vendor/stockfish-19-lite-single.wasm') {
+      const assetResp = await env.ASSETS.fetch(request);
+      if (assetResp.ok) return assetResp;
+
+      const cache = caches.default;
+      const cacheKey = new Request('https://cache.sessevision.internal/stockfish-19-lite-single.wasm');
+      const cached = await cache.match(cacheKey);
+      if (cached) return cached;
+
+      const upstream = await fetch(
+        'https://raw.githubusercontent.com/ghastly-croc/sessevision-chess/main/static/vendor/stockfish-19-lite-single.wasm',
+        { headers: { 'User-Agent': USER_AGENT } }
+      );
+      if (upstream.ok) {
+        const wasmResp = new Response(upstream.body, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/wasm',
+            'Cache-Control': 'public, max-age=604800',
+          },
+        });
+        ctx?.waitUntil(cache.put(cacheKey, wasmResp.clone()));
+        return wasmResp;
+      }
+    }
+
     return env.ASSETS.fetch(request);
   },
 };
